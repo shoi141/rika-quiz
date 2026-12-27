@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>もののとけ方・燃え方・熱クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#faf5ff;}
+.rika-root{min-height:100vh;background:#faf5ff;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#581c87;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["水100gにとける物の最大の量を何という？", "溶解度", ["濃度", "密度", "融点"], "溶解度は、物の種類と水の温度によって決まる。"],
+  ["水の温度を上げると、とける量が大きく増える物は？", "ミョウバン", ["食塩", "二酸化炭素", "酸素"], "ミョウバンやホウ酸は、温度が高いほどよくとける。"],
+  ["水の温度を上げても、とける量があまり変わらない物は？", "食塩", ["ミョウバン", "ホウ酸", "硝酸カリウム"], "食塩は、温度によるとける量の変化が小さい。"],
+  ["水の温度が上がると、とける量が減る物は？", "二酸化炭素などの気体", ["食塩", "ミョウバン", "砂糖"], "炭酸水を温めると、あわが出ていく。"],
+  ["水の量を2倍にすると、とける物の量は？", "2倍になる", ["変わらない", "半分になる", "4倍になる"], "とける量は、水の量に比例する。"],
+  ["ある物は40℃の水100gに24gとける。40℃の水50gには何gとける？", "12g", ["24g", "48g", "6g"], "水の量が半分なので、とける量も半分。24÷2＝12g。"],
+  ["水100gに40℃で24g、20℃で11gとける物がある。40℃の水100gに24gとかした液を20℃まで冷やすと、出てくる結晶は？", "13g", ["11g", "24g", "35g"], "24－11＝13g。とけきれなくなった分が結晶になる。"],
+  ["冷やしたり水を蒸発させたりして、とけている物を結晶として取り出す方法は？", "再結晶", ["ろ過", "中和", "燃焼"], "純すいな結晶を取り出せる。"],
+  ["食塩水から食塩を取り出すのに適した方法は？", "水を蒸発させる", ["冷やす", "ろ過する", "かきまぜる"], "食塩は温度でとける量があまり変わらないので、冷やしてもほとんど出てこない。"],
+  ["液体にまじっている、とけていない固体をこし分ける方法は？", "ろ過", ["再結晶", "蒸発", "中和"], "とけている物は、ろ紙を通りぬける。"],
+  ["ろ過するとき、ろうとの先はどうする？", "ビーカーのかべにつける", ["ビーカーの真ん中にはなして置く", "ビーカーの外に出す", "上向きにする"], "液がはねずに、かべを伝わって落ちる。"],
+  ["ろ過するとき、液はどのように注ぐ？", "ガラス棒を伝わらせて注ぐ", ["ビーカーから直接勢いよく注ぐ", "ろ紙の外側に注ぐ", "あふれるまで一度に注ぐ"], "液がろ紙からあふれたり、はねたりしないようにする。"],
+  ["食塩の結晶の形は？", "立方体（さいころの形）", ["正八面体", "針のような形", "球形"], "ミョウバンの結晶は正八面体。"],
+  ["ミョウバンの結晶の形は？", "正八面体", ["立方体", "針のような形", "球形"], "食塩の結晶は立方体。"],
+  ["物を水にとかす前ととかした後で、全体の重さは？", "変わらない", ["軽くなる", "重くなる", "とけた物の重さだけ減る"], "目に見えなくなっても、とけた物は水の中にある。"],
+  ["物が燃えるのに必要な3つの条件は、燃える物・十分な温度と、もう1つは？", "酸素", ["ちっ素", "二酸化炭素", "水"], "どれか1つをなくすと火は消える。"],
+  ["集気びんの中でろうそくを燃やすと、やがて火が消えるのはなぜ？", "燃えるのに必要な酸素が減ったから", ["二酸化炭素がなくなったから", "ちっ素が燃えたから", "びんが冷えたから"], "酸素が全部なくなるわけではない。"],
+  ["集気びんの中でろうそくを燃やし続けるには、すき間をどこに作るとよい？", "下と上の両方", ["上だけ", "下だけ", "どこにも作らない"], "下から新しい空気が入り、上からあたためられた空気が出ていく。"],
+  ["ろうそくの炎で、いちばん温度が高い部分は？", "外炎", ["内炎", "炎心", "しんの根元"], "外炎は、空気とよくふれて完全に燃えている。"],
+  ["ろうそくの炎で、いちばん明るい部分は？", "内炎", ["外炎", "炎心", "どこも同じ"], "すす（炭素のつぶ）が熱せられてかがやく。"],
+  ["ろうそくの炎の、しんのまわりの暗い部分は？", "炎心", ["外炎", "内炎", "火口"], "ろうの気体があり、温度が低い。"],
+  ["木を燃やすとできる気体は？", "二酸化炭素と水蒸気", ["酸素とちっ素", "水素", "アンモニア"], "木には炭素と水素がふくまれている。"],
+  ["スチールウール（鉄）を燃やしたあとの重さは？", "重くなる", ["軽くなる", "変わらない", "0になる"], "鉄が酸素と結びついて、酸化鉄になるため。"],
+  ["スチールウールが燃えてできた物を塩酸に入れるとどうなる？", "ほとんどあわを出さない", ["水素を激しく出す", "酸素を出す", "燃え出す"], "もとの鉄とは別の物質（酸化鉄）になったため。"],
+  ["銅の粉を空気中で加熱するとできる、黒い物質は？", "酸化銅", ["塩化銅", "硫酸銅", "炭酸銅"], "銅が酸素と結びついてできる。"],
+  ["銅4gを十分に加熱すると、酸化銅が5gできた。銅12gでは、できる酸化銅は？", "15g", ["12g", "16g", "13g"], "銅とできる酸化銅は4：5。12÷4×5＝15g。"],
+  ["銅4gを十分に加熱すると、酸化銅が5gできた。銅と結びついた酸素は？", "1g", ["4g", "5g", "9g"], "5－4＝1g。銅と酸素は4：1で結びつく。"],
+  ["マグネシウム3gを十分に加熱すると、酸化マグネシウムが5gできる。マグネシウム6gと結びつく酸素は？", "4g", ["2g", "6g", "10g"], "3gと結びつく酸素は5－3＝2g。6gなら2倍の4g。"],
+  ["木炭が炎を出さずに、赤くなって燃えるのはなぜ？", "燃える気体が出ないから", ["温度が低いから", "酸素がないから", "水をふくむから"], "炎は、燃える気体が燃えるときにできる。"],
+  ["熱が物の中を伝わって、温度の高いところから低いところへ移る伝わり方は？", "伝導", ["対流", "放射", "蒸発"], "金属のスプーンの柄が熱くなるのは伝導。"],
+  ["水や空気があたためられて動き、全体があたたまる伝わり方は？", "対流", ["伝導", "放射", "凝結"], "あたためられた水や空気は軽くなり、上へ動く。"],
+  ["太陽やストーブの熱が、間に何もなくても直接伝わる伝わり方は？", "放射", ["伝導", "対流", "沸騰"], "日なたがあたたかいのは放射。"],
+  ["試験管の水全体を早くあたためるには、試験管のどこを熱する？", "下の方", ["上の方", "水面付近", "どこでも同じ"], "下であたためられた水が上へ動き、対流で全体があたたまる。"],
+  ["熱を伝えやすい順に並んでいるのは？", "金属＞水＞空気", ["空気＞水＞金属", "水＞金属＞空気", "金属＞空気＞水"], "空気は熱を伝えにくいので、断熱材に利用される。"],
+  ["次の金属のうち、特に熱を伝えやすいのは？", "銅", ["鉄", "ステンレス", "鉛"], "なべの底などに使われる。"],
+  ["金属の輪に、金属の球がぎりぎり通らない。どうすると通る？", "輪をあたためる", ["球をあたためる", "輪を冷やす", "両方を冷やした後に球だけあたためる"], "金属はあたためるとふくらむ（膨張）ので、輪の穴が大きくなる。"],
+  ["空気・水・金属で、温度による体積の変化がいちばん大きいのは？", "空気", ["水", "金属", "どれも同じ"], "空気＞水＞金属の順に、体積が大きく変わる。"],
+  ["水が氷になると、体積はどうなる？", "約1.1倍に増える", ["減る", "変わらない", "2倍になる"], "だから氷は水にうく。"],
+  ["水が沸騰しているとき、中から出てくる大きなあわの正体は？", "水蒸気", ["空気", "酸素", "水素"], "水が気体になったもの。"],
+  ["沸騰している水を加熱し続けても、温度が約100℃から上がらないのはなぜ？", "熱が水を水蒸気に変えるのに使われるから", ["温度計がこわれるから", "火が弱くなるから", "水が冷たい空気にふれるから"], "水がすべて水蒸気になるまで、温度は変わらない。"]
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "tokekata_best";
+const QUIZ_KEY = "rv_tokekata";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#9333ea,#581c87)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("tokekata_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_tokekata")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("tokekata_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_tokekata")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_tokekata")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_tokekata",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_tokekata")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_tokekata",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_tokekata")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#faf5ff"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#581c87"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#f3e8ff",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#581c87",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#faf5ff"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/rika-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 理科トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🔥</div>
+        <h1 className="setup-title" style={{color:"#581c87"}}>もののとけ方・燃え方・熱クイズ</h1>
+        <p className="setup-sub">溶解度・燃焼・熱の伝わり方をおさえよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#f3e8ff":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#15803d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#f3e8ff",border:"1.5px solid #9333ea",color:"#581c87"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #9333ea":"2px solid #dee2e6",background:totalQ===n?"#9333ea":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #581c87":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#faf5ff"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#581c87"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#9333ea"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#f3e8ff"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#9333ea)",color:"#fff",boxShadow:"0 4px 0 #581c87",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#581c87"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#9333ea"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#9333ea",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #9333ea`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

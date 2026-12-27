@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>てこ・滑車・輪軸クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#7c2d12;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["てこで、棒を支える点を何という？", "支点", ["力点", "作用点", "重心"], "支点を中心に、棒が回ろうとする。"],
+  ["てこで、力を加える点を何という？", "力点", ["支点", "作用点", "重心"], "人が手で力を加えるところ。"],
+  ["てこで、物に力がはたらく点を何という？", "作用点", ["支点", "力点", "重心"], "物を持ち上げたり、切ったりするところ。"],
+  ["てこがつり合うときの決まりは？", "左右の「重さ×支点からの距離」が等しい", ["左右の重さが等しい", "左右の距離が等しい", "左右の「重さ＋距離」が等しい"], "棒を回そうとするはたらき（重さ×距離）が左右で等しいとつり合う。"],
+  ["支点から左20cmに30gのおもり。右30cmに何gをつるすとつり合う？", "20g", ["30g", "45g", "15g"], "30×20＝600、600÷30＝20g。"],
+  ["支点から左10cmに60gのおもり。40gのおもりを右何cmにつるすとつり合う？", "15cm", ["10cm", "20cm", "24cm"], "60×10＝600、600÷40＝15cm。"],
+  ["支点から左20cmに50g。右10cmに40gをつるした。さらに30gを右何cmにつるすとつり合う？", "20cm", ["10cm", "30cm", "15cm"], "左：50×20＝1000。右：40×10＋30×□＝1000 → □＝20cm。"],
+  ["支点が力点と作用点の間にあるてこの例は？", "くぎぬき", ["せんぬき", "ピンセット", "和ばさみ"], "はさみやシーソーも同じなかま。"],
+  ["作用点が支点と力点の間にあるてこの例は？", "せんぬき", ["ピンセット", "はさみ", "シーソー"], "小さな力で大きな力を出せる。"],
+  ["力点が支点と作用点の間にあるてこの例は？", "ピンセット", ["くぎぬき", "せんぬき", "はさみ"], "大きな力が必要だが、細かい作業ができる。"],
+  ["くぎぬきで、より小さな力でくぎをぬくには、どこを持つとよい？", "支点から遠いところ", ["支点に近いところ", "作用点の近く", "どこでも同じ"], "力点が支点から遠いほど、小さな力ですむ。"],
+  ["太さが一様な長さ100cmの棒の重心はどこ？", "棒の中央（端から50cm）", ["端から25cm", "端から100cm", "決まらない"], "太さが一様な棒の重さは、中央に集まっていると考える。"],
+  ["長さ100cm・重さ100gの一様な棒の左端を支点にし、右端をばねばかりで上に引いて水平にした。ばねばかりの目もりは？", "50g", ["100g", "25g", "200g"], "重さは中央（50cm）にかかる。100×50÷100＝50g。"],
+  ["長さ60cm・重さ40gの一様な棒の、左端から20cmの点を支える。左端に何gつるすと水平になる？", "20g", ["40g", "10g", "60g"], "重心は左端から30cm（支点の右10cm）。40×10＝400、400÷20＝20g。"],
+  ["棒の両端を2つのばねばかりで支え、棒の上に物をのせた。2つの目もりの合計は？", "棒と物の重さの合計", ["物の重さだけ", "棒の重さだけ", "0"], "上向きの力の合計は、下向きの重さの合計とつり合う。"],
+  ["長さ100cmの軽い棒の左端から30cmに100gのおもり。両端をばねばかりで支えると、右端の目もりは？", "30g", ["70g", "100g", "50g"], "左端を支点と考えると、100×30÷100＝30g。左端は100－30＝70g。"],
+  ["定滑車を使うと、どんな利点がある？", "力の向きを変えられる", ["力が半分になる", "引く長さが半分になる", "重さがなくなる"], "定滑車では、力の大きさは変わらない。"],
+  ["動滑車を1つ使うと、物を持ち上げる力はどうなる？（滑車の重さは考えない）", "半分になる", ["2倍になる", "変わらない", "4分の1になる"], "2本のひもで物を支えるので、力は半分になる。"],
+  ["動滑車1つで物を10cm持ち上げるには、ひもを何cm引く？", "20cm", ["10cm", "5cm", "40cm"], "力が半分になる代わりに、引く長さは2倍になる。"],
+  ["動滑車1つで600gの物を持ち上げるのに必要な力は？（滑車の重さは考えない）", "300g", ["600g", "150g", "1200g"], "600÷2＝300g。"],
+  ["重さ100gの動滑車1つで500gの物を持ち上げるのに必要な力は？", "300g", ["250g", "500g", "600g"], "動滑車の重さも持ち上げるので、（500＋100）÷2＝300g。"],
+  ["物をつるした動滑車を、さらに別の動滑車で引き上げる。800gの物を持ち上げる力は？（滑車の重さは考えない）", "200g", ["400g", "100g", "800g"], "動滑車1つごとに半分になるので、800÷2÷2＝200g。"],
+  ["定滑車と動滑車を1つずつ組み合わせて使うと、必要な力は？（滑車の重さは考えない）", "物の重さの半分", ["物の重さと同じ", "物の重さの2倍", "物の重さの4分の1"], "定滑車は力の向きを変えるだけで、半分にするのは動滑車。"],
+  ["道具を使っても、「力×動かした距離」は変わらないことを何という？", "仕事の原理", ["てこの原理", "ふりこの等時性", "アルキメデスの原理"], "力が小さくなる分、動かす距離が長くなる。"],
+  ["輪軸がつり合うときの決まりは？", "「重さ×半径」が等しい", ["重さが等しい", "半径が等しい", "「重さ＋半径」が等しい"], "輪軸も、てこと同じ考え方でとける。"],
+  ["輪の半径30cm、軸の半径10cmの輪軸。軸に900gをつるしたとき、輪に何gつるすとつり合う？", "300g", ["900g", "2700g", "100g"], "900×10＝□×30 → □＝300g。"],
+  ["輪の半径20cm、軸の半径5cmの輪軸。軸に400gのおもりがあるとき、輪のひもを何gの力で引くとつり合う？", "100g", ["400g", "1600g", "80g"], "400×5÷20＝100g。"],
+  ["輪の半径20cm、軸の半径5cmの輪軸で、輪のひもを40cm引くと、軸のおもりは何cm上がる？", "10cm", ["40cm", "160cm", "20cm"], "輪と軸は同じ角度だけ回る。40×5÷20＝10cm。"],
+  ["輪軸を利用した身近な道具は？", "ドアノブ", ["くぎぬき", "ピンセット", "シーソー"], "ドライバーや自転車のハンドルも輪軸のなかま。"],
+  ["上皿てんびんで薬品の重さをはかるとき、薬包紙はどうする？", "両方の皿にのせる", ["薬品をのせる皿だけにのせる", "のせない", "分銅の皿だけにのせる"], "薬包紙の重さを打ち消すため。"],
+  ["上皿てんびんで、決まった重さの薬品をはかりとるとき、右ききの人は分銅をどちらの皿にのせる？", "左の皿", ["右の皿", "両方の皿", "どちらにものせない"], "右手で薬品を少しずつ加えるので、分銅は左の皿に置く。"],
+  ["上皿てんびんで物の重さをはかるとき、分銅をのせる順は？", "重いものから順に", ["軽いものから順に", "真ん中の重さから", "全部いっぺんに"], "重い分銅から試すと、早くつり合う組み合わせが見つかる。"],
+  ["支点から左10cmに200g。右20cmと右30cmに同じ重さのおもりを1つずつつるしてつり合わせた。おもり1つの重さは？", "40g", ["100g", "50g", "80g"], "左：200×10＝2000。右：□×20＋□×30＝□×50＝2000 → □＝40g。"],
+  ["てこを使って小さな力で物を持ち上げても、仕事の量が変わらないのはなぜ？", "小さな力ですむ分、力点を動かす距離が長くなるから", ["てこが重さを消すから", "支点が仕事をするから", "作用点が動かないから"], "力×距離は、道具を使っても変わらない。"],
+  ["はさみで厚紙を切るとき、刃の根元（支点の近く）で切ると楽なのはなぜ？", "作用点が支点に近いほど、大きな力がはたらくから", ["刃が厚いから", "刃の先は切れないから", "力点が近くなるから"], "支点から作用点までの距離が短いほど、大きな力になる。"],
+  ["一輪車（ねこ車）は、どのてこのなかま？", "作用点が支点と力点の間にあるてこ", ["支点が力点と作用点の間にあるてこ", "力点が支点と作用点の間にあるてこ", "てこではない"], "車輪が支点、荷物が作用点、持ち手が力点。"],
+  ["定滑車1つで200gの物を持ち上げるのに必要な力は？", "200g", ["100g", "400g", "50g"], "定滑車は力の向きを変えるだけで、大きさは変わらない。"],
+  ["長さ80cmの軽い棒の左端に30g、右端に50gをつるした。支点を左端から何cmにするとつり合う？", "50cm", ["30cm", "40cm", "48cm"], "30×□＝50×（80－□）→ 80×□＝4000 → □＝50cm。"],
+  ["長さ80cmの軽い棒の左端に30g、右端に50gをつるし、つり合う点を糸でつるした。糸にかかる力は？", "80g", ["50g", "30g", "20g"], "支点には、つるしたおもりの重さの合計がかかる。"],
+  ["てんびんの左右にのせた物の重さが同じとき、うではどうなる？", "水平につり合う", ["左に下がる", "右に下がる", "回り続ける"], "てんびんは、支点から左右の距離が等しいてこ。"]
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "teko_best";
+const QUIZ_KEY = "rv_teko";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#ea580c,#7c2d12)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("teko_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_teko")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("teko_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_teko")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_teko")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_teko",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_teko")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_teko",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_teko")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#fff7ed"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#7c2d12"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/rika-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 理科トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">⚖️</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>てこ・滑車・輪軸クイズ</h1>
+        <p className="setup-sub">つり合いの計算をマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#ffedd5":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#15803d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #ea580c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #ea580c":"2px solid #dee2e6",background:totalQ===n?"#ea580c":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #7c2d12":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#fff7ed"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#7c2d12"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#ea580c"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#ea580c)",color:"#fff",boxShadow:"0 4px 0 #7c2d12",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#7c2d12"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#ea580c"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#ea580c",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #ea580c`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
