@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>電流と発熱クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#7c2d12;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["電熱線に電流を流すと熱が出る。この性質を利用した道具は？", "電気ストーブ", ["扇風機", "電磁石", "方位磁針"], "トースターやドライヤーも、電熱線の発熱を利用している。"],
+  ["同じ長さで太さのちがう電熱線を、それぞれ乾電池1個につないだ。発熱が大きいのは？", "太い電熱線", ["細い電熱線", "同じ", "熱は出ない"], "太いほど電流が流れやすく、多くの電流が流れる。"],
+  ["同じ太さで長さのちがう電熱線を、それぞれ乾電池1個につないだ。発熱が大きいのは？", "短い電熱線", ["長い電熱線", "同じ", "熱は出ない"], "短いほど電流が流れやすく、多くの電流が流れる。"],
+  ["電熱線の太さ（断面積）を2倍にすると、流れる電流は？（電池は同じ）", "2倍になる", ["半分になる", "変わらない", "4倍になる"], "太さが2倍になると、電流の流れにくさは半分になる。"],
+  ["電熱線の長さを2倍にすると、流れる電流は？（電池は同じ）", "半分になる", ["2倍になる", "変わらない", "4倍になる"], "長さが2倍になると、電流の流れにくさは2倍になる。"],
+  ["電熱線で水をあたためる。電流を流す時間を2倍にすると、水の上がる温度は？", "2倍になる", ["半分になる", "変わらない", "4倍になる"], "発熱の量は、電流を流す時間に比例する。"],
+  ["同じ電熱線で同じ時間あたためるとき、水の量を2倍にすると、水の上がる温度は？", "半分になる", ["2倍になる", "変わらない", "4倍になる"], "同じ熱の量を、2倍の水で分けることになる。"],
+  ["電熱線で水100gを5分あたためると4℃上がった。同じ電熱線で水200gを10分あたためると何℃上がる？", "4℃", ["8℃", "2℃", "16℃"], "時間2倍で2倍、水2倍で半分。4×2÷2＝4℃。"],
+  ["同じ電熱線2本を直列につないで乾電池1個につないだ。回路全体の発熱は、1本だけのときの何倍？", "半分", ["2倍", "同じ", "4倍"], "流れにくさが2倍になり、流れる電流が半分になる。"],
+  ["同じ電熱線2本を並列につないで乾電池1個につないだ。回路全体の発熱は、1本だけのときの何倍？", "2倍", ["半分", "同じ", "4倍"], "1本1本に1本だけのときと同じ電流が流れるので、全体で2倍。"],
+  ["同じ長さの太い電熱線と細い電熱線を並列につないだ。発熱が大きいのは？", "太い電熱線", ["細い電熱線", "同じ", "どちらも熱は出ない"], "並列では電圧が同じなので、電流が多く流れる太い方の発熱が大きい。"],
+  ["同じ長さの太い電熱線と細い電熱線を直列につないだ。発熱が大きいのは？", "細い電熱線", ["太い電熱線", "同じ", "どちらも熱は出ない"], "直列では電流が同じなので、流れにくい細い方に大きな電圧がかかり、発熱が大きい。"],
+  ["乾電池2個を直列につなぐと、豆電球に流れる電流は1個のときの約何倍？", "約2倍", ["約半分", "同じ", "約4倍"], "豆電球は明るくなるが、電池は早くなくなる。"],
+  ["乾電池2個を並列につなぐと、豆電球の明るさは1個のときとくらべてどうなる？", "ほぼ同じ", ["約2倍の明るさ", "約半分の明るさ", "つかない"], "流れる電流は1個のときとほぼ同じ。"],
+  ["乾電池2個を並列につなぐと、1個のときとくらべて電池の持ちはどうなる？", "長くなる", ["短くなる", "同じ", "すぐ切れる"], "2個で電流を分けて流すので、長持ちする。"],
+  ["豆電球2個を直列につなぐと、1個のときとくらべて1個の明るさは？", "暗くなる", ["明るくなる", "同じ", "消える"], "流れにくさが2倍になり、電流が小さくなる。"],
+  ["豆電球2個を並列につなぐと、1個のときとくらべて1個の明るさは？", "同じ", ["暗くなる", "明るくなる", "消える"], "それぞれの豆電球に、1個のときと同じ電流が流れる。"],
+  ["豆電球2個を直列につないだ回路で、1個をソケットからはずすと、もう1個は？", "消える", ["明るくなる", "そのままつく", "暗くなる"], "回路が1か所で切れ、電流が流れなくなる。"],
+  ["豆電球2個を並列につないだ回路で、1個をソケットからはずすと、もう1個は？", "そのままつく", ["消える", "暗くなる", "点滅する"], "もう1つの道すじには電流が流れ続ける。"],
+  ["豆電球などを通さずに、電池の＋極と－極を導線で直接つなぐことを何という？", "ショート", ["並列", "直列", "断線"], "大きな電流が流れて導線や電池が熱くなり、危険。"],
+  ["電流計は、電流をはかりたい部分にどのようにつなぐ？", "直列", ["並列", "どちらでもよい", "つながない"], "電圧計は並列につなぐ。"],
+  ["電流の大きさがわからないとき、電流計の－端子はどれにつなぐ？", "いちばん大きい値の端子（5A）", ["いちばん小さい値の端子（50mA）", "真ん中の端子（500mA）", "＋端子"], "大きな電流で針がふり切れて、こわれるのを防ぐ。"],
+  ["検流計の針が右にふれた。電池の向きを逆にすると、針はどうなる？", "左にふれる", ["右にふれる", "ふれない", "大きく右にふれる"], "針のふれる向きで、電流の向きがわかる。"],
+  ["発光ダイオード（LED）の性質として正しいものは？", "決まった向きにしか電流が流れない", ["どちら向きにつないでも光る", "豆電球より多くの電気を使う", "熱をたくさん出す"], "逆向きにつなぐと光らない。"],
+  ["発光ダイオード（LED）の長いあしは、電池のどちらの極側につなぐ？", "＋極", ["－極", "どちらでもよい", "何もつながない"], "長いあしを＋極側、短いあしを－極側につなぐ。"],
+  ["同じ明るさで光らせるとき、使う電気が少ないのは豆電球とLEDのどちら？", "LED", ["豆電球", "同じ", "どちらも電気を使わない"], "豆電球は、電気の多くが熱としてにげる。"],
+  ["電気をためておくことができる部品は？", "コンデンサー", ["電熱線", "豆電球", "検流計"], "手回し発電機などでためた電気で、LEDを光らせることができる。"],
+  ["手回し発電機のハンドルを速く回すと、つないだ豆電球の明るさは？", "明るくなる", ["暗くなる", "変わらない", "消える"], "速く回すほど、大きな電流が流れる。"],
+  ["手回し発電機のハンドルを逆に回すと、つないだモーターの回る向きは？", "逆になる", ["変わらない", "止まる", "速くなるだけ"], "電流の向きが逆になるため。"],
+  ["手回し発電機に豆電球をつないだときと、何もつながないとき、ハンドルが重いのは？", "つないだとき", ["つながないとき", "同じ", "どちらも軽い"], "電気を使う分だけ、手ごたえが大きくなる。"],
+  ["手回し発電機が電気をつくるしくみは？", "磁石とコイルによる電磁誘導", ["光を当てて電気をつくる", "物の化学変化", "摩擦による静電気"], "中でモーターと同じしくみを逆に使っている。"],
+  ["光電池に当てる光を強くすると、流れる電流は？", "大きくなる", ["小さくなる", "変わらない", "逆向きになる"], "光が強いほど、多くの電気をつくる。"],
+  ["光電池に光を当てるとき、電流がいちばん大きくなるのは？", "光が垂直に当たるとき", ["ななめ45度に当たるとき", "ななめに浅く当たるとき", "光が当たらないとき"], "光を正面から受けると、受ける光の量が最も多い。"],
+  ["モーターが回るしくみに使われているのは？", "電流と磁石の間にはたらく力", ["電熱線の発熱", "光電池", "化学変化"], "コイルに電流を流すと、磁石との間に力がはたらいて回る。"],
+  ["モーターに流れる電流の向きを逆にすると、どうなる？", "回る向きが逆になる", ["止まる", "回る向きは同じ", "速くなる"], "電流の向きで、はたらく力の向きが変わる。"],
+  ["電気を主に光に変えて利用する道具は？", "LED電球", ["アイロン", "扇風機", "スピーカー"], "電気→光。"],
+  ["電気を主に運動に変えて利用する道具は？", "扇風機", ["電気ストーブ", "LED電球", "トースター"], "モーターで羽根を回している。"],
+  ["電気を主に音に変えて利用する道具は？", "スピーカー", ["アイロン", "LED電球", "扇風機"], "電磁石の力で、うすい板をふるわせて音を出す。"],
+  ["電流を流している電熱線を手でさわってはいけないのはなぜ？", "熱くなっていて、やけどをするおそれがあるから", ["電気がたまるから", "磁石になるから", "光るから"], "スイッチを切ったあとも、しばらくは熱い。"],
+  ["電熱線によく使われるニクロム線の性質は？", "電流を流しにくく、熱を出しやすい", ["電流をとても流しやすい", "磁石につく", "電流をまったく流さない"], "ニクロムは、ニッケルとクロムをまぜた金属。"]
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "denryu_best";
+const QUIZ_KEY = "rv_denryu";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#ea580c,#7c2d12)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("denryu_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_denryu")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("denryu_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_denryu")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_denryu")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_denryu",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_denryu")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_denryu",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_denryu")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#fff7ed"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#7c2d12"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/rika-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 理科トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🔌</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>電流と発熱クイズ</h1>
+        <p className="setup-sub">電熱線・豆電球・発電をマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#ffedd5":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#15803d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #ea580c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #ea580c":"2px solid #dee2e6",background:totalQ===n?"#ea580c":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #7c2d12":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#fff7ed"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#7c2d12"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#ea580c"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#ea580c)",color:"#fff",boxShadow:"0 4px 0 #7c2d12",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#7c2d12"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#ea580c"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#ea580c",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #ea580c`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #7c2d12"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
