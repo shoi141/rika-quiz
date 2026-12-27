@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>実験器具の使い方クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#faf5ff;}
+.rika-root{min-height:100vh;background:#faf5ff;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#581c87;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["ガスバーナーに火をつけるとき、最初に開けるのは？", "ガスの元せん", ["空気調節ねじ", "ガス調節ねじ", "マッチ"], "元せん→コック→マッチに火をつける→ガス調節ねじを開いて点火、の順。"],
+  ["ガスバーナーに火をつけるとき、マッチに火をつけるのはいつ？", "ガス調節ねじを開ける前", ["ガス調節ねじを開けたあと", "空気調節ねじを開けたあと", "元せんを開ける前"], "先にマッチに火をつけてから、ガス調節ねじを少しずつ開いて点火する。"],
+  ["ガスバーナーの2つのねじのうち、上にあるのは？", "空気調節ねじ", ["ガス調節ねじ", "元せん", "コック"], "上が空気調節ねじ、下がガス調節ねじ。"],
+  ["ガスバーナーのねじを開けるときに回す向きは？（上から見て）", "反時計回り", ["時計回り", "どちらでもよい", "上に引く"], "反時計回りで開き、時計回りで閉じる。"],
+  ["ガスバーナーの炎がオレンジ色でゆらゆらしているとき、足りないのは？", "空気", ["ガス", "水", "熱"], "空気調節ねじを開けて、空気を入れる。"],
+  ["ガスバーナーの炎を青い炎にするには？", "ガス調節ねじを押さえて、空気調節ねじを開ける", ["空気調節ねじを閉める", "ガス調節ねじを大きく開ける", "元せんを閉める"], "ガスの量は変えずに、空気の量だけを増やす。"],
+  ["ガスバーナーの火を消すときの順番は？", "空気調節ねじ→ガス調節ねじ→コック→元せん", ["元せん→コック→ガス調節ねじ→空気調節ねじ", "ガス調節ねじ→空気調節ねじ→元せん→コック", "コック→元せん→空気調節ねじ→ガス調節ねじ"], "火をつけるときの逆の順に閉める。"],
+  ["アルコールランプのアルコールは、どのくらい入れておく？", "8分目くらい", ["いっぱいまで", "2分目くらい", "半分より少なく"], "少なすぎると、中でアルコールの気体に火がつくおそれがある。"],
+  ["アルコールランプの火を消すときは？", "ふたを横からかぶせる", ["息でふき消す", "水をかける", "上から強くたたく"], "ふき消すと、火が中に入るおそれがある。"],
+  ["アルコールランプに火をつけるとき、やってはいけないことは？", "火のついたランプからもらい火をする", ["マッチを使う", "ふたをとってから火をつける", "安定した場所に置く"], "アルコールがこぼれて火事になるおそれがある。"],
+  ["試験管に入れた液体を加熱するとき、液の量はどのくらい？", "試験管の5分の1くらい", ["試験管いっぱい", "試験管の半分以上", "数てきだけ"], "多すぎると、ふっとうしてふき出すおそれがある。"],
+  ["試験管の液体を加熱するときの正しい方法は？", "口を人のいない方に向け、ゆり動かしながら熱する", ["口を自分に向けて、動かさずに熱する", "底だけを強く熱し続ける", "ゴムせんをして熱する"], "急にふっとうして液がふき出すのを防ぐ。"],
+  ["水を加熱するとき、フラスコに入れる「ふっとう石」の役目は？", "急なふっとうを防ぐ", ["早く冷やす", "水をきれいにする", "温度をはかる"], "加熱する前に入れておく。"],
+  ["メスシリンダーの目もりを読むときの目の高さは？", "液面と同じ高さ", ["液面より上", "液面より下", "どこからでもよい"], "目線を液面と同じ高さにして読む。"],
+  ["メスシリンダーで水の体積を読むときは、液面のどこを読む？", "へこんだ液面のいちばん低いところ", ["液面のいちばん高いところ", "かべについた水のはし", "液面の真ん中より少し上"], "水の液面は真ん中がへこんでいる。"],
+  ["メスシリンダーの最小目もりが1mLのとき、目もりはどこまで読む？", "最小目もりの10分の1まで", ["最小目もりまで", "最小目もりの2倍まで", "整数だけ"], "例：35.0mLのように、目分量で10分の1まで読む。"],
+  ["メスシリンダーに水を50.0mL入れ、石を入れると57.5mLになった。石の体積は？", "7.5㎤", ["57.5㎤", "50.0㎤", "107.5㎤"], "57.5－50.0＝7.5mL＝7.5㎤。"],
+  ["こまごめピペットのゴム球を持つときに気をつけることは？", "先を上に向けない", ["先をいつも上に向ける", "ゴム球を強くにぎり続ける", "液を入れたまま横にして置く"], "液がゴム球に入ると、ゴムをいためる。"],
+  ["けんび鏡を持ち運ぶときの正しい持ち方は？", "片手でアーム、もう片方の手で台を持つ", ["片手で鏡筒だけを持つ", "両手でレンズを持つ", "台だけを片手で持つ"], "落とさないように、両手でしっかり持つ。"],
+  ["けんび鏡は、どんな場所に置いて使う？", "直射日光の当たらない明るい水平なところ", ["直射日光の当たるところ", "暗い場所", "かたむいた机の上"], "直射日光を反射鏡で見ると、目をいためる。"],
+  ["けんび鏡にレンズをつける順番は？", "接眼レンズ→対物レンズ", ["対物レンズ→接眼レンズ", "どちらからでもよい", "同時につける"], "鏡筒の中にごみが入らないように、接眼レンズを先につける。"],
+  ["けんび鏡で、はじめに使う倍率は？", "いちばん低い倍率", ["いちばん高い倍率", "真ん中の倍率", "どれでもよい"], "低い倍率のほうが見える範囲が広く、観察するものを見つけやすい。"],
+  ["接眼レンズ10倍、対物レンズ40倍のとき、けんび鏡の倍率は？", "400倍", ["50倍", "30倍", "4倍"], "けんび鏡の倍率＝接眼レンズの倍率×対物レンズの倍率。"],
+  ["けんび鏡の倍率を高くすると、見える範囲と明るさはどうなる？", "見える範囲はせまく、暗くなる", ["見える範囲は広く、明るくなる", "見える範囲はせまく、明るくなる", "どちらも変わらない"], "倍率を上げたら、しぼりや反射鏡で明るさを調節する。"],
+  ["けんび鏡でピントを合わせるとき、まず横から見ながら何をする？", "対物レンズとプレパラートを近づける", ["対物レンズとプレパラートを遠ざける", "接眼レンズをはずす", "反射鏡を外す"], "そのあと接眼レンズをのぞきながら、遠ざけてピントを合わせる。"],
+  ["けんび鏡をのぞきながらピントを合わせるとき、調節ねじはどう動かす？", "対物レンズとプレパラートを遠ざける向き", ["近づける向き", "どちらでもよい", "動かさない"], "近づける向きに回すと、プレパラートとレンズがぶつかるおそれがある。"],
+  ["けんび鏡で、視野の右上に見えるものを中央に動かすには、プレパラートをどちらへ動かす？", "右上", ["左下", "左上", "右下"], "けんび鏡では上下左右が逆に見えるので、見えている方向へ動かす。"],
+  ["けんび鏡で見ると「上下左右が逆」に見える。実物の「ア」の形は、どう見える？", "上下も左右も逆", ["そのまま", "上下だけ逆", "左右だけ逆"], "一般的なけんび鏡では、上下左右が逆になって見える。"],
+  ["プレパラートをつくるとき、カバーガラスはどのようにかける？", "はしからゆっくりおろす", ["真上から落とす", "強く押しつけてすべらせる", "かけない"], "あわが入らないようにするため。"],
+  ["双眼実体けんび鏡の特ちょうは？", "物を立体的に見られ、プレパラートがいらない", ["倍率が1000倍以上ある", "上下左右が逆に見える", "光を当てずに使う"], "倍率は20〜40倍くらい。小さな虫や花などを観察する。"],
+  ["虫めがねで、手に持った物を観察するときの動かし方は？", "虫めがねを目に近づけ、物を動かしてピントを合わせる", ["物を目に近づけ、虫めがねを動かす", "虫めがねを遠くに離して持つ", "虫めがねで太陽を見る"], "動かせない物を見るときは、虫めがねを目に近づけたまま顔を動かす。"],
+  ["電子てんびんで、容器の重さを引いて薬品の重さをはかるときに使うボタンは？", "0点（ゼロ）ボタン", ["電源ボタンだけ", "単位切りかえボタン", "何も押さない"], "容器をのせてから0にすると、入れた物の重さだけが表示される。"],
+  ["液体のにおいをかぐときの正しい方法は？", "手であおいでかぐ", ["鼻を近づけて直接かぐ", "口に入れてみる", "加熱してからかぐ"], "強いにおいや有毒な気体を、一度に吸いこまないようにする。"],
+  ["実験で、保護めがねをかけるのはなぜ？", "薬品や液が目に入るのを防ぐため", ["よく見えるようにするため", "まぶしさを防ぐため", "かっこよく見えるため"], "加熱や薬品を使う実験では、保護めがねをかける。"],
+  ["薬品が手についたときにまずすることは？", "すぐに大量の水で洗い流す", ["そのままにしておく", "布でこすりとる", "別の薬品で中和する"], "すぐに水で洗い、先生に知らせる。"],
+  ["温度計で液体の温度をはかるとき、温度計の液だめはどこに置く？", "液の中で、容器の底やかべにつけない", ["液面の上", "容器の底にぴったりつける", "容器の外"], "底やかべにつけると、容器の温度をはかってしまう。"],
+  ["ろ過をするとき、ろ紙はどのようにろうとにつける？", "ろ紙を折って広げ、水でぬらしてろうとにぴったりつける", ["乾いたままのせる", "ろうとの外側に巻く", "丸めて入れる"], "すき間があると、ろ過がうまく進まない。"],
+  ["気体を発生させる実験で、三角フラスコとろうとを使うとき、ろうとの先は？", "液の中に入れる", ["液から出しておく", "フラスコの外に出す", "ふたをする"], "ろうとの先が液から出ていると、発生した気体がにげてしまう。"],
+  ["実験後のガラス器具を洗ったあとは、どのようにかわかす？", "逆さにして、水を切ってかわかす", ["上向きにして水をためておく", "火で強く熱してかわかす", "ぬれたまましまう"], "試験管は、試験管立てに逆さにして立てる。"],
+  ["上皿てんびんを使い終わったあとの片付け方は？", "皿を片方に重ねておく", ["皿をのせたままつり合わせておく", "分銅を皿にのせたままにする", "うでを外しておく"], "うでがゆれて、支点がいたむのを防ぐ。"]
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "kigu_best";
+const QUIZ_KEY = "rv_kigu";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#9333ea,#581c87)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("kigu_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_kigu")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("kigu_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_kigu")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_kigu")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_kigu",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_kigu")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_kigu",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_kigu")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#faf5ff"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#581c87"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#f3e8ff",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#581c87",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#faf5ff"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/rika-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 理科トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🔬</div>
+        <h1 className="setup-title" style={{color:"#581c87"}}>実験器具の使い方クイズ</h1>
+        <p className="setup-sub">ガスバーナー・けんび鏡・メスシリンダーをマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#f3e8ff":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#15803d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#f3e8ff",border:"1.5px solid #9333ea",color:"#581c87"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #9333ea":"2px solid #dee2e6",background:totalQ===n?"#9333ea":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #581c87":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#faf5ff"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#581c87"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#9333ea"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#f3e8ff"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#9333ea)",color:"#fff",boxShadow:"0 4px 0 #581c87",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#581c87"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#9333ea"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#9333ea",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #9333ea`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #581c87"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
