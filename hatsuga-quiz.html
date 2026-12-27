@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>植物の発芽と花クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#f0fdfa;}
+.rika-root{min-height:100vh;background:#f0fdfa;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#134e4a;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["種子が発芽するのに必要な3つの条件は、水・適当な温度ともう1つは？", "空気（酸素）", ["日光", "肥料", "土"], "発芽には水・空気・適当な温度が必要。日光や肥料はいらない。"],
+  ["インゲンマメの種子を、水だけをふくませただっし綿にまいた。発芽する？", "発芽する", ["発芽しない", "肥料があれば発芽する", "光が当たれば発芽する"], "土や肥料がなくても、水・空気・温度がそろえば発芽する。"],
+  ["インゲンマメの種子を水の中に完全にしずめておくと、発芽しないのはなぜ？", "空気（酸素）が足りないから", ["水が多すぎて冷えるから", "光が当たらないから", "肥料がないから"], "種子も呼吸をしていて、酸素が必要。"],
+  ["種子を冷蔵庫（約5℃）に入れておくと、発芽しないのはなぜ？", "温度が低すぎるから", ["光がないから", "空気がないから", "水がないから"], "発芽には、適当な温度が必要。"],
+  ["箱をかぶせて暗くしたところと明るいところで、発芽のようすはどうなる？", "どちらも発芽する", ["明るいところだけ発芽する", "暗いところだけ発芽する", "どちらも発芽しない"], "インゲンマメの発芽に、日光は必要ない。"],
+  ["インゲンマメの種子で、発芽のための養分をたくわえている部分は？", "子葉", ["はいにゅう", "根", "種皮"], "インゲンマメは子葉に養分をたくわえている。"],
+  ["イネやトウモロコシの種子で、養分をたくわえている部分は？", "はいにゅう", ["子葉", "根", "種皮"], "単子葉植物の多くは、はいにゅうに養分をたくわえる。"],
+  ["種子の養分を調べるとき、ヨウ素液をつけると青むらさき色になるのは何があるから？", "でんぷん", ["しぼう", "たんぱく質", "水"], "ヨウ素液はでんぷんと反応して、青むらさき色になる。"],
+  ["発芽したあとのインゲンマメの子葉は、どうなっていく？", "しぼんで小さくなる", ["大きくなり続ける", "花になる", "根になる"], "子葉の養分が、発芽や成長に使われたため。"],
+  ["発芽したあと、植物がよく成長するために発芽の条件に加えて必要なものは？", "日光と肥料", ["暗さと低い温度", "水だけ", "塩分"], "日光で光合成をして養分をつくり、肥料で育つ。"],
+  ["日光に当てずに育てたインゲンマメのようすは？", "くきが細長くのび、葉が黄色っぽい", ["くきが太く、葉がこい緑色", "まったく育たない", "花がたくさんさく"], "日光が当たらないと、光合成ができない。"],
+  ["種子の中で、成長して根・くき・葉になる部分は？", "はい", ["はいにゅう", "種皮", "子房"], "はいは、子葉・幼根・幼芽・はいじくなどからなる。"],
+  ["インゲンマメのように、子葉が2枚の植物を何という？", "双子葉類", ["単子葉類", "裸子植物", "シダ植物"], "アブラナやアサガオなども双子葉類。"],
+  ["イネやトウモロコシのように、子葉が1枚の植物を何という？", "単子葉類", ["双子葉類", "裸子植物", "コケ植物"], "ユリやチューリップも単子葉類。"],
+  ["双子葉類の根のつくりは？", "主根と側根", ["ひげ根", "根がない", "仮根"], "単子葉類はひげ根。"],
+  ["花で、花粉をつくるところは？", "おしべのやく", ["めしべの柱頭", "がく", "花びら"], "やくでつくられた花粉が、めしべの先につく。"],
+  ["めしべの先で、花粉がつくところは？", "柱頭", ["やく", "子房", "がく"], "柱頭はべたべたしていて、花粉がつきやすい。"],
+  ["受粉したあと、成長して実になるのはめしべのどこ？", "子房", ["柱頭", "やく", "がく"], "子房が実になり、中のはいしゅが種子になる。"],
+  ["受粉したあと、成長して種子になるのは？", "はいしゅ", ["子房", "柱頭", "やく"], "はいしゅは子房の中にある。"],
+  ["花の外側から順に並べたものは？", "がく→花びら→おしべ→めしべ", ["花びら→がく→めしべ→おしべ", "めしべ→おしべ→花びら→がく", "がく→おしべ→花びら→めしべ"], "めしべがいちばん中心にある。"],
+  ["アサガオの花が開く前に、自分の花粉で受粉することを何という？", "自家受粉", ["他家受粉", "人工受粉", "受精しない"], "アサガオはつぼみの中で、おしべがのびて柱頭に花粉がつく。"],
+  ["ヘチマやカボチャのように、お花とめ花がある植物で、実ができるのは？", "め花", ["お花", "どちらでも", "どちらにもできない"], "め花の根もとには、子房のふくらみがある。"],
+  ["ヘチマのめ花にふくろをかけ、受粉させないでおくと？", "実ができない", ["実ができる", "お花になる", "早く実ができる"], "受粉しないと、実はできない。"],
+  ["花粉を虫に運んでもらう花の特ちょうは？", "花びらが目立ち、みつやにおいがある", ["花粉が軽く小さい", "花びらがない", "水中でさく"], "例：アブラナ・ヒマワリ・アサガオ。"],
+  ["花粉を風に運んでもらう花の例は？", "トウモロコシ", ["アブラナ", "ヒマワリ", "ツツジ"], "風で運ばれる花粉は、軽くて小さく、量が多い。マツやイネも同じ。"],
+  ["花粉をけんび鏡で見るとき、トウモロコシの花粉の特ちょうは？", "軽く小さく、さらさらしている", ["大きくとげがある", "べたべたしている", "色がこい"], "風に運ばれやすいつくり。"],
+  ["タンポポの種子が、遠くまで運ばれるしくみは？", "わた毛で風に運ばれる", ["動物の毛にくっつく", "鳥に食べられる", "水にうかんで運ばれる"], "カエデのはねのある種子も、風で運ばれる。"],
+  ["オナモミの実が運ばれるしくみは？", "とげで動物の毛や服にくっつく", ["風に運ばれる", "はじけて飛ぶ", "水にうく"], "イノコヅチも同じしくみ。"],
+  ["ホウセンカの種子が散らばるしくみは？", "実がはじけて飛ぶ", ["わた毛で飛ぶ", "動物にくっつく", "鳥に食べられる"], "カタバミやスミレも、はじけて種子を飛ばす。"],
+  ["マツのように、子房がなく、はいしゅがむき出しになっている植物は？", "裸子植物", ["被子植物", "シダ植物", "コケ植物"], "裸子植物には実ができない。イチョウやスギも同じ。"],
+  ["種子をつくらず、胞子でふえる植物は？", "シダ植物", ["被子植物", "裸子植物", "双子葉類"], "イヌワラビやゼンマイなど。コケ植物も胞子でふえる。"],
+  ["春に花がさき、秋に種子ができる植物の例で、春の七草にも入るのは？", "ナズナ", ["コスモス", "ヒマワリ", "アサガオ"], "ナズナはぺんぺん草ともいう。"],
+  ["秋に花がさく植物は？", "コスモス", ["サクラ", "チューリップ", "アブラナ"], "ヒガンバナやキクも秋にさく。"],
+  ["冬、タンポポは葉をどのようにして過ごす？", "葉を地面に広げてロゼットになる", ["葉をすべて落とし種子だけになる", "葉を高くのばす", "花をさかせ続ける"], "日光を受けやすく、冷たい風を受けにくい形。"],
+  ["サクラの冬ごしのようすは？", "葉を落とし、冬芽をつけて過ごす", ["葉をつけたまま花をさかせる", "種子だけになる", "ロゼットになる"], "冬芽は、春にのびる芽や花をうろこのようなものが包んでいる。"],
+  ["ヘチマは冬になるとどうなる？", "かれて、種子で冬をこす", ["冬芽をつけて冬をこす", "ロゼットで冬をこす", "球根で冬をこす"], "ヘチマやアサガオは、1年でかれる植物。"],
+  ["チューリップの冬ごしのようすは？", "球根で冬をこす", ["種子だけで冬をこす", "葉を広げて冬をこす", "花をさかせて冬をこす"], "球根には、養分がたくわえられている。"],
+  ["ジャガイモで、養分をたくわえているのは？", "くき（地下のくき）", ["根", "葉", "実"], "ジャガイモのいもは、地下のくきがふくらんだもの。"],
+  ["サツマイモで、養分をたくわえているのは？", "根", ["くき", "葉", "実"], "サツマイモのいもは、根がふくらんだもの。"],
+  ["インゲンマメの種子の、いちばん外側をおおう皮を何という？", "種皮", ["子葉", "はい", "はいにゅう"], "種皮は、中の子葉やはいを守っている。"]
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "hatsuga_best";
+const QUIZ_KEY = "rv_hatsuga";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#0d9488,#134e4a)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("hatsuga_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_hatsuga")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("hatsuga_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_hatsuga")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_hatsuga")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_hatsuga",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_hatsuga")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_hatsuga",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_hatsuga")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#f0fdfa"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#134e4a"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#ccfbf1",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#134e4a",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#f0fdfa"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/rika-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 理科トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🌱</div>
+        <h1 className="setup-title" style={{color:"#134e4a"}}>植物の発芽と花クイズ</h1>
+        <p className="setup-sub">発芽の条件・種子・花と実のつくりを覚えよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#ccfbf1":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#15803d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ccfbf1",border:"1.5px solid #0d9488",color:"#134e4a"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #0d9488":"2px solid #dee2e6",background:totalQ===n?"#0d9488":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #134e4a":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#f0fdfa"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#134e4a"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#0d9488"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#ccfbf1"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#0d9488)",color:"#fff",boxShadow:"0 4px 0 #134e4a",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#134e4a"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#0d9488"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#0d9488",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #0d9488`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
